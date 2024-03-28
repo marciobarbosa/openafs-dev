@@ -1410,13 +1410,17 @@ ExecutableOK(char *cmd)
     return exec_ok;
 }
 #else /* AFS_NT40_ENV */
-/* Unix implementation is extension-agnostic. */
+/*
+ * Unix implementation is extension-agnostic, and it also ensures that cmd
+ * references an executable file.
+ */
 int
 ExecutableOK(char *cmd)
 {
     int exec_ok = 0;
     struct stat tstat;
     char *cmdcopy, *cmdname, *cmdfree;
+    int exec_flags = (S_IXUSR | S_IXGRP | S_IXOTH);
 
     cmdcopy = cmdfree = strdup(cmd);
     if (cmdcopy == NULL) {
@@ -1430,6 +1434,10 @@ ExecutableOK(char *cmd)
     }
     if (stat(cmdname, &tstat) != 0) {
 	bozo_Log("BNODE: binary '%s' not found\n", cmdname);
+	goto done;
+    }
+    if (!S_ISREG(tstat.st_mode) || (tstat.st_mode & exec_flags) == 0) {
+	bozo_Log("BNODE: binary '%s' is not an executable\n", cmdname);
 	goto done;
     }
     exec_ok = 1;
