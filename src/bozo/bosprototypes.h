@@ -50,6 +50,7 @@ int GetRequiredDirPerm(const char *path);
 void *bozo_ShutdownAndExit(void *arock /* really int asignal */);
 int initBosEntryStats(void);
 int DirAccessOK(void);
+int ExecutableOK(char *cmd);
 
 /* inline functions */
 static_inline struct bozo_key *

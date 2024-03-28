@@ -1357,6 +1357,88 @@ DirAccessOK(void)
 #endif /* AFS_NT40_ENV */
 }
 
+/*!
+ * Check existence of executable specified in received command.
+ *
+ * \param[in] cmd full bnode command string with arguments
+ *
+ * \return 1 if executable exists; 0 otherwise.
+ */
+#ifdef AFS_NT40_ENV
+/*
+ * The Windows implementation must also ensure that an extension is
+ * specified in the path.
+ */
+int
+ExecutableOK(char *cmd)
+{
+    int exec_ok = 0;
+    struct stat tstat;
+    char cmdext[_MAX_EXT];
+    char *cmdexe, *cmdcopy, *cmdname, *cmdfree;
+
+    cmdcopy = cmdfree = strdup(cmd);
+    if (cmdcopy == NULL) {
+	bozo_Log("Out of memory constructing binary filename (%s)\n", cmd);
+	goto done;
+    }
+    /* strip off any arguments */
+    cmdname = strsep(&cmdcopy, " \t");    /* roken, I'm hopin' */
+    if (*cmdname == '\0') {
+	bozo_Log("Failed to retrieve executable name from '%s'\n", cmdcopy);
+	goto done;
+    }
+    /* Is there an extension specified? */
+    _splitpath(cmdname, NULL, NULL, NULL, cmdext);
+    if (*cmdext == '\0') {
+	/* No, supply one. */
+	if (asprintf(&cmdexe, "%s.exe", cmdname) < 0) {
+	    bozo_Log("Out of memory constructing binary filename (%s)\n", cmdname);
+	    goto done;
+	}
+	free(cmdfree);
+	cmdname = cmdfree = cmdexe;
+    }
+    /* check if executable exists */
+    if (stat(cmdname, &tstat) != 0) {
+	bozo_Log("BNODE: binary '%s' not found\n", cmdname);
+	goto done;
+    }
+    exec_ok = 1;
+ done:
+    free(cmdfree);
+    return exec_ok;
+}
+#else /* AFS_NT40_ENV */
+/* Unix implementation is extension-agnostic. */
+int
+ExecutableOK(char *cmd)
+{
+    int exec_ok = 0;
+    struct stat tstat;
+    char *cmdcopy, *cmdname, *cmdfree;
+
+    cmdcopy = cmdfree = strdup(cmd);
+    if (cmdcopy == NULL) {
+	bozo_Log("Out of memory constructing binary filename (%s)\n", cmd);
+	goto done;
+    }
+    cmdname = strsep(&cmdcopy, " ");
+    if (*cmdname == '\0') {
+	bozo_Log("Failed to retrieve executable name from '%s'\n", cmdcopy);
+	goto done;
+    }
+    if (stat(cmdname, &tstat) != 0) {
+	bozo_Log("BNODE: binary '%s' not found\n", cmdname);
+	goto done;
+    }
+    exec_ok = 1;
+ done:
+    free(cmdfree);
+    return exec_ok;
+}
+#endif /* AFS_NT40_ENV */
+
 int
 GetRequiredDirPerm(const char *path)
 {
