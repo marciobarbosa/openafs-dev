@@ -162,6 +162,10 @@ cron_create(char *ainstance, char *acommand, char *awhen,
 	bozo_Log("BNODE: command path invalid '%s'\n", acommand);
 	return NULL;
     }
+    if (!ExecutableOK(cmdpath)) {
+	free(cmdpath);
+	return NULL;
+    }
 
     te = calloc(1, sizeof(struct cronbnode));
     code = ktime_ParsePeriodic(awhen, &te->whenToRun);
