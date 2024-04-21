@@ -983,7 +983,7 @@ rxgk_setup_gss_service(struct rx_service *svc,
     }
 
     major = gss_acquire_cred(&minor, gk->sname, GSS_C_INDEFINITE,
-			     (gss_OID_set)gss_mech_set_krb5, GSS_C_ACCEPT,
+			     gss_mech_set_krb5, GSS_C_ACCEPT,
 			     &gk->creds, NULL /* actual_mechs */, &time_rec);
     code = gss2rxgk_error("gss_acquire_cred", major, minor);
     if (code != 0) {
